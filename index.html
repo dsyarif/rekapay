@@ -12,15 +12,16 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23123F36'/%3E%3Ctext x='32' y='45' font-family='Arial,sans-serif' font-size='38' font-weight='800' text-anchor='middle' fill='%23C49A45'%3ER%3C/text%3E%3C/svg%3E">
   <style>
     :root {
-      /* Tinggi banner Google yang disembunyikan (desktop) */
-      --banner-h: 10px;
+      /* ===== PENGATURAN TINGGI POTONG BANNER =====
+         Nilai bawaan (dipakai bila tidak ada nilai tersimpan/URL).
+         Cara menemukan angka pas: buka halaman dengan  ?tune=1  */
+      --banner-h: 36px;
       --bg: #0B2B25;
       --fg: #E8DCC4;
       --gold: #C49A45;
     }
-    /* Banner bisa lebih tinggi di layar sempit karena teksnya membungkus */
     @media (max-width: 640px) {
-      :root { --banner-h: 10px; }
+      :root { --banner-h: 52px; }
     }
 
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -32,15 +33,9 @@
       background: var(--bg);
     }
 
-    /* Wadah memotong (crop) bagian atas iframe */
-    .wrap {
-      position: fixed;
-      inset: 0;
-      overflow: hidden;
-    }
+    .wrap { position: fixed; inset: 0; overflow: hidden; }
 
-    /* Iframe digeser ke atas sebesar tinggi banner, lalu ditambah tinggi yang sama
-       supaya bagian bawah tetap penuh. Isi & JavaScript aplikasi tidak disentuh. */
+    /* Iframe digeser ke atas sebesar --banner-h dan ditinggikan sebesar itu juga */
     iframe {
       position: absolute;
       top: calc(var(--banner-h) * -1);
@@ -52,27 +47,18 @@
       background: var(--bg);
     }
 
-    /* Layar pemuatan bertema REKAPAY */
+    /* Layar pemuatan */
     .loader {
-      position: fixed;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 14px;
-      background: var(--bg);
-      color: var(--fg);
-      z-index: 1;
+      position: fixed; inset: 0; z-index: 1;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+      background: var(--bg); color: var(--fg);
       transition: opacity .35s ease, visibility .35s;
       font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
     }
     .loader.hide { opacity: 0; visibility: hidden; pointer-events: none; }
     .logo {
-      width: 56px; height: 56px; border-radius: 16px;
-      background: var(--gold); color: #123F36;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 28px; font-weight: 800;
+      width: 56px; height: 56px; border-radius: 16px; background: var(--gold); color: #123F36;
+      display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 800;
     }
     .brand { font-size: 22px; font-weight: 800; letter-spacing: .14em; }
     .sub { font-size: 12px; opacity: .7; margin-top: -8px; }
@@ -83,6 +69,29 @@
     }
     @keyframes spin { to { transform: rotate(360deg); } }
     @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2s; } }
+
+    /* Panel penyetel (hanya tampil dengan ?tune=1) */
+    .tune {
+      display: none;
+      position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%);
+      z-index: 10; width: min(92vw, 420px);
+      padding: 12px 14px; border-radius: 14px;
+      background: rgba(11, 43, 37, .96); color: var(--fg);
+      border: 1px solid rgba(196, 154, 69, .6);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, .45);
+      font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    .tune.on { display: block; }
+    .tune .row { display: flex; align-items: center; gap: 10px; }
+    .tune input[type=range] { flex: 1; accent-color: var(--gold); }
+    .tune output { min-width: 52px; text-align: right; font-weight: 800; color: var(--gold); }
+    .tune p { margin-top: 8px; opacity: .8; font-size: 12px; }
+    .tune .btns { display: flex; gap: 8px; margin-top: 10px; }
+    .tune button {
+      flex: 1; padding: 8px 10px; border-radius: 10px; font-weight: 700; cursor: pointer;
+      border: 1px solid rgba(232, 220, 196, .3); background: transparent; color: var(--fg);
+    }
+    .tune button.primary { background: var(--gold); color: #1B1606; border-color: var(--gold); }
   </style>
 </head>
 <body>
@@ -103,12 +112,59 @@
     ></iframe>
   </div>
 
+  <div class="tune" id="tune">
+    <div class="row">
+      <span>Potong atas</span>
+      <input type="range" id="tuneRange" min="0" max="90" step="1">
+      <output id="tuneOut">0px</output>
+    </div>
+    <p>Geser sampai banner Google hilang tetapi header REKAPAY masih utuh. Lalu tekan Simpan.</p>
+    <div class="btns">
+      <button type="button" id="tuneReset">Reset</button>
+      <button type="button" id="tuneSave" class="primary">Simpan</button>
+    </div>
+  </div>
+
   <script>
     (function () {
+      var KEY = 'rekapayCropTop';
+      var root = document.documentElement;
+      var params = new URLSearchParams(location.search);
+
+      function terapkan(px) { root.style.setProperty('--banner-h', px + 'px'); }
+      function bacaTersimpan() {
+        try { var v = parseInt(localStorage.getItem(KEY), 10); return isNaN(v) ? null : v; } catch (e) { return null; }
+      }
+
+      // Prioritas: ?crop=NN di URL, lalu nilai tersimpan dari penyetel, lalu bawaan CSS
+      var dariUrl = parseInt(params.get('crop'), 10);
+      var awal = !isNaN(dariUrl) ? dariUrl : bacaTersimpan();
+      if (awal !== null) terapkan(Math.max(0, Math.min(awal, 120)));
+
+      // Mode penyetel: buka halaman dengan ?tune=1
+      if (params.get('tune') === '1') {
+        var panel = document.getElementById('tune');
+        var range = document.getElementById('tuneRange');
+        var out = document.getElementById('tuneOut');
+        var sekarang = parseInt(getComputedStyle(root).getPropertyValue('--banner-h'), 10) || 0;
+        panel.classList.add('on');
+        range.value = sekarang; out.textContent = sekarang + 'px';
+        range.addEventListener('input', function () { terapkan(range.value); out.textContent = range.value + 'px'; });
+        document.getElementById('tuneSave').addEventListener('click', function () {
+          try { localStorage.setItem(KEY, range.value); } catch (e) {}
+          alert('Tersimpan: ' + range.value + 'px di browser ini.\n\nAgar berlaku untuk semua pengguna, ubah nilai --banner-h di bagian :root pada index.html menjadi ' + range.value + 'px (dan di bagian @media bila berbeda untuk HP), lalu commit ke GitHub.');
+        });
+        document.getElementById('tuneReset').addEventListener('click', function () {
+          try { localStorage.removeItem(KEY); } catch (e) {}
+          root.style.removeProperty('--banner-h');
+          var v = parseInt(getComputedStyle(root).getPropertyValue('--banner-h'), 10) || 0;
+          range.value = v; out.textContent = v + 'px';
+        });
+      }
+
       var loader = document.getElementById('loader');
       function sembunyi() { loader.classList.add('hide'); }
       document.getElementById('app').addEventListener('load', sembunyi);
-      // Cadangan: jangan biarkan loader menutup layar bila event load tidak terpicu
       setTimeout(sembunyi, 15000);
     })();
   </script>
