@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0B2B25">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="REKAPAY">
+  <meta name="description" content="REKAPAY - Rekapitulasi Penggajian & TPP BKPSDM Kota Pekalongan">
+  <title>REKAPAY - Rekapitulasi Penggajian & TPP BKPSDM</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23123F36'/%3E%3Ctext x='32' y='45' font-family='Arial,sans-serif' font-size='38' font-weight='800' text-anchor='middle' fill='%23C49A45'%3ER%3C/text%3E%3C/svg%3E">
+  <style>
+    :root {
+      /* Tinggi banner Google yang disembunyikan (desktop) */
+      --banner-h: 48px;
+      --bg: #0B2B25;
+      --fg: #E8DCC4;
+      --gold: #C49A45;
+    }
+    /* Banner bisa lebih tinggi di layar sempit karena teksnya membungkus */
+    @media (max-width: 640px) {
+      :root { --banner-h: 64px; }
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    /* Wadah memotong (crop) bagian atas iframe */
+    .wrap {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+    }
+
+    /* Iframe digeser ke atas sebesar tinggi banner, lalu ditambah tinggi yang sama
+       supaya bagian bawah tetap penuh. Isi & JavaScript aplikasi tidak disentuh. */
+    iframe {
+      position: absolute;
+      top: calc(var(--banner-h) * -1);
+      left: 0;
+      width: 100%;
+      height: calc(100% + var(--banner-h));
+      border: 0;
+      display: block;
+      background: var(--bg);
+    }
+
+    /* Layar pemuatan bertema REKAPAY */
+    .loader {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: var(--bg);
+      color: var(--fg);
+      z-index: 1;
+      transition: opacity .35s ease, visibility .35s;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    .loader.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+    .logo {
+      width: 56px; height: 56px; border-radius: 16px;
+      background: var(--gold); color: #123F36;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 28px; font-weight: 800;
+    }
+    .brand { font-size: 22px; font-weight: 800; letter-spacing: .14em; }
+    .sub { font-size: 12px; opacity: .7; margin-top: -8px; }
+    .spinner {
+      width: 28px; height: 28px; margin-top: 6px;
+      border: 3px solid rgba(232, 220, 196, .2); border-top-color: var(--gold);
+      border-radius: 50%; animation: spin .8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2s; } }
+  </style>
+</head>
+<body>
+  <div class="loader" id="loader" role="status" aria-live="polite">
+    <div class="logo">R</div>
+    <div class="brand">REKAPAY</div>
+    <div class="sub">Rekapitulasi Penggajian &amp; TPP BKPSDM</div>
+    <div class="spinner"></div>
+  </div>
+
+  <div class="wrap">
+    <iframe
+      id="app"
+      src="https://script.google.com/macros/s/AKfycbyWq1Ng0FsHlljO6pqkmrsvzHFy4Q3CxL6oe8uuFzWjRYDYKRxMuNrWGvaXlg3g7M93/exec"
+      title="REKAPAY - Rekapitulasi Penggajian dan TPP BKPSDM"
+      allow="clipboard-read; clipboard-write; fullscreen"
+      allowfullscreen
+    ></iframe>
+  </div>
+
+  <script>
+    (function () {
+      var loader = document.getElementById('loader');
+      function sembunyi() { loader.classList.add('hide'); }
+      document.getElementById('app').addEventListener('load', sembunyi);
+      // Cadangan: jangan biarkan loader menutup layar bila event load tidak terpicu
+      setTimeout(sembunyi, 15000);
+    })();
+  </script>
+</body>
+</html>
